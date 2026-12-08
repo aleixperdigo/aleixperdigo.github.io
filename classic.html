@@ -260,6 +260,7 @@ body[data-theme="editorial"] .cardlink:hover{color:var(--a2)}
 
 /* ============ MEDIA GALLERY ============ */
 .media-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.media-grid.three{grid-template-columns:repeat(3,1fr)}
 .media{
   border:2px solid var(--line);border-radius:var(--card-radius);overflow:hidden;
   background:var(--card-bg);display:flex;flex-direction:column;transition:.14s;
@@ -424,7 +425,7 @@ body[data-theme="brutal"] .coming-badge{background:var(--magenta);color:#fff;bor
   .feature-top{grid-template-columns:1fr}
   .feature-r{border-left:none;border-top:2px solid var(--line)}
   body[data-theme="brutal"] .feature-r{border-top:4px solid #000}
-  .grid.two,.grid.three,.media-grid{grid-template-columns:1fr}
+  .grid.two,.grid.three,.media-grid,.media-grid.three{grid-template-columns:1fr}
   .xp-row{grid-template-columns:1fr;gap:6px}
   .xp-row .when{text-align:left}
   .talk{grid-template-columns:auto 1fr;gap:12px}
@@ -503,7 +504,7 @@ body[data-theme="brutal"] .coming-badge{background:var(--magenta);color:#fff;bor
     <h2 class="sec-title display"><span class="es">Proyectos y Reel</span><span class="en">Projects & Reel</span></h2>
     <span class="sec-tag"><span class="es">Vídeo generativo</span><span class="en">Generative video</span></span>
   </div>
-  <div class="media-grid">
+  <div class="media-grid three">
 
     <!-- SEEDANCE 2 SHORT · LUCY & RUSTY -->
     <div class="media">
@@ -528,6 +529,19 @@ body[data-theme="brutal"] .coming-badge{background:var(--magenta);color:#fff;bor
         <h3>AleixP · AIReel 2025</h3>
         <p><span class="es">Showreel 2025: piezas de vídeo generativo de Aleix Perdigó: TV, plataformas y campañas.</span><span class="en">2025 showreel: generative video pieces by Aleix Perdigó: TV, streaming and campaigns.</span></p>
         <div class="row"><span class="src">Reel · YouTube</span><a class="mini" href="https://www.youtube.com/watch?v=2WkOsM1DHt0" target="_blank" rel="noopener"><span class="es">Ver reel ↗</span><span class="en">Watch reel ↗</span></a></div>
+      </div>
+    </div>
+
+    <!-- ONE SONG, TWO MUSIC VIDEOS -->
+    <div class="media">
+      <a class="poster teal" href="https://youtu.be/cTcTb79tgRY" target="_blank" rel="noopener">
+        <img loading="lazy" decoding="async" class="pimg" src="assets/opt/one-song-two-videos.jpg" alt="One Song, Two Music Videos" onerror="this.remove()">
+        <span class="play">▶</span>
+      </a>
+      <div class="media-cap">
+        <h3>One Song, Two Music Videos</h3>
+        <p><span class="es">Vídeo audio reactivo en directo: la misma canción mueve criaturas IA en TouchDesigner y esferas en Pure Data.</span><span class="en">Live audio reactive video: the same song drives AI creatures in TouchDesigner and spheres in Pure Data.</span></p>
+        <div class="row"><span class="src">TouchDesigner · Pure Data</span><a class="mini" href="https://youtu.be/cTcTb79tgRY" target="_blank" rel="noopener">YouTube ↗</a></div>
       </div>
     </div>
 
