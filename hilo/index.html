@@ -294,7 +294,7 @@ function coverRect() {
 
 // Calibración de la pinza: distancia pulgar-índice relativa al tamaño de la mano.
 const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.10, FIST = 1.3, FIST_HOLD = 300;
-const JOIN_HOLD = 750;    // ms con las pinzas juntas antes de que nazca la cuerda
+const JOIN_HOLD = 0;      // ms con las pinzas juntas antes de que nazca la cuerda
 const REWIND = 250;       // al soltar se usa la cuerda de hace 250 ms (abrir los dedos la mueve)
 const STICKY = 0.4;       // semitonos de margen antes de cambiar de nota mientras se estira
 let join = null;          // { since, at } mientras las pinzas están juntas
