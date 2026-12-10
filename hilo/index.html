@@ -294,10 +294,8 @@ function coverRect() {
 
 // Calibración de la pinza: distancia pulgar-índice relativa al tamaño de la mano.
 const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.10, FIST = 1.3, FIST_HOLD = 300;
-const JOIN_HOLD = 0;      // ms con las pinzas juntas antes de que nazca la cuerda
-const REWIND = 250;       // al soltar se usa la cuerda de hace 250 ms (abrir los dedos la mueve)
+const REWIND = 50;        // al soltar se usa la cuerda de hace 50 ms (abrir los dedos la mueve)
 const STICKY = 0.4;       // semitonos de margen antes de cambiar de nota mientras se estira
-let join = null;          // { since, at } mientras las pinzas están juntas
 let fistSince = 0, fistDone = false; // dos puños 300 ms = alinear, una vez por gesto // JOIN: pinzas juntas = 10 % de la diagonal
 let hands = [];   // estado por mano entre fotogramas
 let lastVideoTime = -1;
@@ -331,22 +329,18 @@ function track(now) {
   if (drawing?.hands) {
     const [h1, h2] = drawing.hands;
     if (hands.includes(h1) && hands.includes(h2) && h1.pinch && h2.pinch) {
-      drawing.a = lerp(drawing.a, h1.pp, 0.5); drawing.b = lerp(drawing.b, h2.pp, 0.5);   // suaviza el temblor
+      drawing.a = h1.pp; drawing.b = h2.pp;   // sin suavizado: el retraso cambiaba la nota al soltar
       drawing.note = stickyNote(drawing.note, Math.hypot(drawing.b.x - drawing.a.x, drawing.b.y - drawing.a.y));
       drawing.hist.push({ t: now, a: drawing.a, b: drawing.b, note: drawing.note });
       while (drawing.hist.length > 2 && drawing.hist[1].t < now - REWIND) drawing.hist.shift();
     } else {
-      const e = drawing.hist[0] || drawing; finish(e.a, e.b, e.note); drawing = null;
+      const e = drawing.hist.findLast(e => e.t <= now - REWIND) || drawing.hist[0] || drawing; finish(e.a, e.b, e.note); drawing = null;
     }
   } else if (!drawing && pinched.length === 2) {
     const [h1, h2] = pinched;
     const twoHands = Math.hypot(h1.wrist.x - h2.wrist.x, h1.wrist.y - h2.wrist.y) > Math.max(h1.size, h2.size);
-    if (twoHands && Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) {
-      if (!join) join = { since: now };
-      join.at = lerp(h1.pp, h2.pp, 0.5); join.seen = now;
-      if (now - join.since >= JOIN_HOLD) { drawing = { a: h1.pp, b: h2.pp, hands: [h1, h2], hist: [] }; join = null; }
-    } else if (join && now - join.seen > 300) join = null;
-  } else if (join && now - join.seen > 300) join = null;
+    if (twoHands && Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) drawing = { a: h1.pp, b: h2.pp, hands: [h1, h2], hist: [] };
+  }
 
   // dos puños: alinear
   if (hands.length === 2 && hands.every(h => h.fist)) {
@@ -360,7 +354,7 @@ function track(now) {
     strum(h.id, h.prev, h.tip, now);
     dwell(h, now);
   }
-  document.getElementById('hint').textContent = drawing ? 'Estira y suelta' : join ? 'Aguanta juntas…' : pinched.length === 2 ? 'Junta las pinzas' : hands.length === 2 && hands.every(h => h.fist) ? 'Alineando' : 'Junta las dos pinzas · estira · suelta · dos puños alinean';
+  document.getElementById('hint').textContent = drawing ? 'Estira y suelta' : pinched.length === 2 ? 'Junta las pinzas' : hands.length === 2 && hands.every(h => h.fist) ? 'Alineando' : 'Junta las dos pinzas · estira · suelta · dos puños alinean';
 }
 function dwell(h, now) { // dedo quieto sobre una tarjeta = pulsarla
   const k = dwellTargets.findIndex(b => { const r = b.getBoundingClientRect(); return h.tip.x > r.left && h.tip.x < r.right && h.tip.y > r.top && h.tip.y < r.bottom; });
@@ -421,12 +415,6 @@ function draw(now) {
   if (!drawing && pinched.length === 2) { // guía para juntar las pinzas
     cx.strokeStyle = 'rgba(155,123,255,.45)'; cx.setLineDash([3, 6]); cx.lineWidth = 1;
     cx.beginPath(); cx.moveTo(pinched[0].pp.x, pinched[0].pp.y); cx.lineTo(pinched[1].pp.x, pinched[1].pp.y); cx.stroke(); cx.setLineDash([]);
-  }
-  if (join && !drawing) { // anillo que se llena en JOIN_HOLD
-    const k = Math.min(1, (now - join.since) / JOIN_HOLD);
-    cx.lineWidth = 3; cx.strokeStyle = '#2A2A33'; cx.beginPath(); cx.arc(join.at.x, join.at.y, 34, 0, Math.PI * 2); cx.stroke();
-    cx.strokeStyle = INSTRUMENTS[current].color; cx.shadowColor = cx.strokeStyle; cx.shadowBlur = 14;
-    cx.beginPath(); cx.arc(join.at.x, join.at.y, 34, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); cx.stroke(); cx.shadowBlur = 0;
   }
   for (const h of hands) {
     cx.beginPath(); cx.arc(h.pp.x, h.pp.y, h.pinch ? 10 : 14, 0, Math.PI * 2);
