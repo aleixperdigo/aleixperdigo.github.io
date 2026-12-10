@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilo · instrumento de aire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@300;400;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Estilo heredado de los decks de Aleix (AI VIDEO BATTLE / Elisava) */
+:root {
+  --bg: #0F0F14; --surface: #16161D; --line: #2A2A33; --text: #F5F1E8; --muted: #7A7A82;
+  --accent: #9B7BFF; --accent-2: #73DECC; --warn: #FF6B6B; --gold: #FFD27A;
+  --sans: 'Inter', -apple-system, sans-serif; --serif: 'Instrument Serif', Georgia, serif; --mono: 'JetBrains Mono', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+#cam { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: crosshair; }
+
+.hdr, .ftr { position: fixed; left: 0; right: 0; z-index: 5; display: flex; justify-content: space-between; padding: 0 48px; pointer-events: none; }
+.hdr { top: 0; padding-top: 26px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.hdr::after { content: ''; position: absolute; left: 48px; right: 48px; bottom: -14px; height: 1px; background: var(--line); }
+.hdr .num { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
+.ftr { bottom: 0; padding-bottom: 24px; font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; font-weight: 500; }
+
+/* Botonera: tarjetas como en los decks */
+#panel { position: fixed; left: 48px; top: 50%; transform: translateY(-50%); z-index: 5; width: 200px; display: flex; flex-direction: column; gap: 8px; }
+#panel button { --p: 0; --c: var(--accent); position: relative; text-align: left; cursor: pointer; font: inherit; color: var(--text);
+  background: rgba(15,15,20,.72); border: 0; border-top: 2px solid var(--line); padding: 10px 12px 9px; backdrop-filter: blur(6px); transition: background .15s, border-color .15s; }
+#panel button::after { content: ''; position: absolute; left: 0; top: -2px; height: 2px; width: calc(var(--p) * 100%); background: var(--c); }
+#panel button .tag { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+#panel button .name { display: block; font-family: var(--serif); font-style: italic; font-size: 27px; line-height: 1; letter-spacing: -.01em; margin-top: 3px; }
+#panel button:hover { background: rgba(155,123,255,.08); }
+#panel button.on { border-top-color: var(--c); background: rgba(22,22,29,.92); }
+#panel button.on .tag { color: var(--c); }
+#panel button.clear { padding: 7px 12px 6px; display: flex; align-items: baseline; justify-content: space-between; }
+#panel button.clear .name { font-size: 18px; color: var(--muted); margin: 0; order: -1; }
+#panel button.clear .tag { font-size: 9px; }
+#panel button:focus-visible, #intro button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+/* Portada */
+#intro { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; align-items: center; padding: 0 9vw; }
+#intro .eyebrow { font-size: 13px; letter-spacing: .04em; color: var(--accent); font-weight: 600; text-transform: uppercase; }
+#intro .title { font-family: 'Archivo Black', sans-serif; font-size: clamp(90px, 15vw, 210px); line-height: .86; letter-spacing: -.05em; text-transform: uppercase; margin-top: 18px; }
+#intro .title span { color: var(--accent); }
+#intro .subtitle { font-size: 22px; line-height: 1.4; color: var(--muted); max-width: 760px; margin-top: 26px; font-weight: 300; }
+#intro .subtitle em { font-family: var(--serif); font-size: 28px; color: var(--text); }
+#intro .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); gap: 28px; margin-top: 40px; }
+#intro .steps div { border-top: 2px solid var(--accent); padding-top: 14px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+#intro .steps div:nth-child(2) { border-color: var(--accent-2); } #intro .steps div:nth-child(3) { border-color: var(--gold); }
+#intro .steps b { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 34px; color: var(--text); line-height: 1; margin-bottom: 6px; }
+#intro .actions { display: flex; gap: 12px; margin-top: 40px; }
+#intro button { font-family: var(--mono); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; cursor: pointer;
+  padding: 12px 18px; border: 1px solid var(--accent); background: transparent; color: var(--text); }
+#intro button.primary { background: var(--accent); color: var(--bg); }
+#status { min-height: 1.4em; margin-top: 18px; font-family: var(--mono); font-size: 12px; letter-spacing: .05em; color: var(--accent-2); text-transform: uppercase; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="stage"></canvas>
+
+<header class="hdr hidden"><span>Hilo · instrumento de aire</span><span class="num" id="instLabel"></span></header>
+<nav id="panel" class="hidden" aria-label="Instrumentos"></nav>
+<footer class="ftr hidden"><span id="hint">Junta las dos pinzas · estira · suelta</span><span>Aleix Perdigó · 2026</span></footer>
+
+<div id="intro">
+  <div>
+    <div class="eyebrow">Instrumento de aire · webcam</div>
+    <div class="title">Hi<span>lo</span></div>
+    <p class="subtitle">Cuerdas que se tensan con las manos y se quedan <em>flotando en el aire.</em></p>
+    <div class="steps">
+      <div><b>Pinza</b>Pulgar con índice en las dos manos, y junta las dos pinzas en un punto.</div>
+      <div><b>Estira</b>Separa las manos y suelta. La cuerda se queda ahí. Más larga, más grave.</div>
+      <div><b>Toca</b>Cruza una cuerda con el dedo índice. Cambia de sonido en las tarjetas.</div>
+    </div>
+    <div class="actions">
+      <button id="startCam" class="primary">Abrir cámara</button>
+      <button id="startMouse">Tocar con el ratón</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script type="module">
+// ---------- Sonido (Web Audio, todo sintetizado) ----------
+let ac, master, wet;
+function initAudio() {
+  if (ac) return;
+  ac = new AudioContext();
+  const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+  master = ac.createGain(); master.gain.value = 0.8; master.connect(comp);
+  const rev = ac.createConvolver(); rev.buffer = impulse(3.2, 2.6);
+  wet = ac.createGain(); wet.gain.value = 0.4; wet.connect(rev); rev.connect(master);
+}
+function impulse(sec, decay) {
+  const len = ac.sampleRate * sec, b = ac.createBuffer(2, len, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+  return b;
+}
+const voice = () => { const g = ac.createGain(); g.connect(master); g.connect(wet); return g; };
+function env(g, t, a, peak, d) {
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+}
+function osc(type, f, t, dur, dest) {
+  const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.connect(dest); o.start(t); o.stop(t + dur + 0.1); return o;
+}
+function lfo(rate, depth, param, t, dur) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = rate; g.gain.value = depth;
+  o.connect(g); g.connect(param); o.start(t); o.stop(t + dur + 0.1);
+}
+
+const INSTRUMENTS = [
+  { name: 'Caja de música', tag: 'púas de metal', color: '#9B7BFF', play(f, t) {
+      const v = voice(); env(v, t, 0.002, 0.5, 1.8); osc('sine', f * 2, t, 2, v);
+      const tine = ac.createGain(); tine.connect(v); env(tine, t, 0.002, 0.3, 0.25); osc('sine', f * 8.4, t, 0.4, tine); } },
+  { name: 'Cristal', tag: 'copas mojadas', color: '#73DECC', play(f, t) {
+      const v = voice(); env(v, t, 0.14, 0.32, 3);
+      const trem = ac.createGain(); trem.connect(v); lfo(5.5, 0.25, trem.gain, t, 3.2);
+      [[1, 1], [2, 0.45], [3, 0.2]].forEach(([m, a]) => { const g = ac.createGain(); g.gain.value = a; g.connect(trem); osc('sine', f * m, t, 3.2, g); }); } },
+  { name: 'Sierra musical', tag: 'arco sobre acero', color: '#FFD27A', play(f, t) {
+      const v = voice(); env(v, t, 0.2, 0.42, 2.2);
+      const o = osc('sine', f * 0.94, t, 2.5, v); o.frequency.exponentialRampToValueAtTime(f, t + 0.28);
+      lfo(5.8, f * 0.014, o.frequency, t, 2.5);
+      const h = ac.createGain(); h.gain.value = 0.12; h.connect(v); osc('triangle', f * 2, t, 2.5, h); } },
+  { name: 'Omnichord', tag: 'acorde rasgado', color: '#FF6B6B', play(f, t) {
+      const v = voice(); env(v, t, 0.004, 0.22, 1.5);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.connect(v);
+      lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(650, t + 1.2);
+      [1, 1.2, 1.5, 2].forEach((m, i) => { // menor: raíz, tercera, quinta, octava
+        const g = ac.createGain(), d = t + i * 0.035; g.gain.setValueAtTime(0, t); g.gain.setValueAtTime(0, d); g.gain.linearRampToValueAtTime(0.3, d + 0.004); g.connect(lp);
+        osc('sawtooth', f * m, t, 1.6, g).detune.value = (i % 2 ? 6 : -6); }); } },
+  { name: 'Voz', tag: 'un “aah” troceado', color: '#F5F1E8', play(f, t) {
+      const v = voice(); env(v, t, 0.025, 1.6, 0.5);
+      const src = osc('sawtooth', f * 2, t, 0.7, ac.createGain()); lfo(6, f * 0.02, src.frequency, t, 0.7);
+      src.disconnect();
+      [[800, 9, 1], [1150, 11, 0.6], [2800, 14, 0.25]].forEach(([fr, q, a], i) => {
+        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+        bp.frequency.setValueAtTime(fr, t); if (i < 2) bp.frequency.exponentialRampToValueAtTime(fr * 0.55, t + 0.5); // "aah" → "ooh"
+        const g = ac.createGain(); g.gain.value = a * 4; src.connect(bp); bp.connect(g); g.connect(v); }); } },
+  { name: 'Huesos', tag: 'xilófono de esqueleto', color: '#C9B8FF', play(f, t) {
+      const v = voice(); env(v, t, 0.001, 0.6, 0.4);
+      const o = osc('sine', f * 3, t, 0.5, v); o.frequency.exponentialRampToValueAtTime(f * 2, t + 0.02);
+      const p = ac.createGain(); p.connect(v); env(p, t, 0.001, 0.25, 0.08); osc('sine', f * 7.8, t, 0.15, p);
+      const n = ac.createBufferSource(); n.buffer = impulse(0.04, 4); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600;
+      const ng = ac.createGain(); ng.gain.value = 0.5; n.connect(bp); bp.connect(ng); ng.connect(v); n.start(t); } },
+];
+let current = 0;
+
+// ---------- Afinación: como una cuerda real, f ∝ 1/longitud ----------
+// La cuerda más larga posible (la diagonal de la pantalla) es la nota más grave (La1, 55 Hz).
+// Se redondea a La frigio (el SIb, segunda menor, da el color oscuro). 4 octavas: diagonal/16 ya es el tope.
+const F_LOW = 55, SOLFA = ['LA', 'SIb', 'DO', 'RE', 'MI', 'FA', 'SOL'], STEPS = [0, 1, 3, 5, 7, 8, 10];
+const SCALE = [];
+for (let oct = 0; oct < 4; oct++) STEPS.forEach((s, k) => SCALE.push({ f: F_LOW * 2 ** (oct + s / 12), name: SOLFA[k] + (oct + 1) }));
+SCALE.push({ f: F_LOW * 16, name: 'LA5' });
+function noteFor(len) {
+  const f = F_LOW * diag() / Math.max(1, len), lf = Math.log2(f);
+  return SCALE.reduce((best, n) => Math.abs(Math.log2(n.f) - lf) < Math.abs(Math.log2(best.f) - lf) ? n : best);
+}
+
+// ---------- Pantalla ----------
+const cv = document.getElementById('stage'), cx = cv.getContext('2d');
+const video = document.getElementById('cam'), panel = document.getElementById('panel');
+let W = 0, H = 0;
+const diag = () => Math.hypot(W, H);
+function resize() {
+  const dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+// botones
+const buttons = INSTRUMENTS.map((ins, i) => {
+  const b = document.createElement('button');
+  b.style.setProperty('--c', ins.color);
+  b.innerHTML = `<span class="tag">0${i + 1} · ${ins.tag}</span><span class="name">${ins.name}</span>`;
+  b.onclick = () => select(i); panel.appendChild(b); return b;
+});
+const undoBtn = document.createElement('button');
+undoBtn.className = 'clear'; undoBtn.innerHTML = '<span class="tag">⌫</span><span class="name">Borrar última</span>';
+undoBtn.onclick = () => strings.pop(); panel.appendChild(undoBtn);
+const alignBtn = document.createElement('button');
+alignBtn.className = 'clear'; alignBtn.innerHTML = '<span class="tag">A · puños</span><span class="name">Alinear</span>';
+alignBtn.onclick = () => alignStrings(); panel.appendChild(alignBtn);
+const clearBtn = document.createElement('button');
+clearBtn.className = 'clear'; clearBtn.innerHTML = '<span class="tag">0</span><span class="name">Borrar todas</span>';
+clearBtn.onclick = () => clearStrings(); panel.appendChild(clearBtn);
+const dwellTargets = [...buttons, undoBtn, alignBtn, clearBtn];
+
+function select(i) {
+  current = i; buttons.forEach((b, j) => b.classList.toggle('on', j === i));
+  document.getElementById('instLabel').textContent = `0${i + 1} / 0${INSTRUMENTS.length} · ${INSTRUMENTS[i].name}`;
+  if (ac) INSTRUMENTS[i].play(220, ac.currentTime + 0.01); // muestra del sonido
+}
+function clearStrings() { strings.length = 0; }
+addEventListener('keydown', e => {
+  const n = +e.key;
+  if (e.key === '0') clearStrings();
+  if (e.key === 'a' || e.key === 'A') alignStrings();
+  if (e.key === 'Backspace') strings.pop();
+  else if (n >= 1 && n <= INSTRUMENTS.length) select(n - 1);
+});
+select(0);
+
+// ---------- Cuerdas ----------
+const strings = [];          // { a, b, note, inst, amp, at, hit: Map }
+let drawing = null;          // { a, b, hands? } mientras se estira
+const floaters = [];
+const MAX_STRINGS = 12;
+
+function sound(s, at = 0.5) {
+  INSTRUMENTS[s.inst].play(s.note.f, ac.currentTime + 0.005);
+  // rebote: las cortas como siempre (12 px); a partir del 15 % de la diagonal crece con la longitud, hasta 70 px
+  const k = Math.max(1, Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) / (diag() * 0.15));
+  s.amp = Math.min(70, 12 * k); s.decay = 0.94 + 0.04 * Math.min(1, (k - 1) / 4); s.at = at;
+  const m = lerp(s.a, s.b, at);
+  floaters.push({ x: m.x + 10, y: m.y - 12, text: s.note.name, color: INSTRUMENTS[s.inst].color, t0: performance.now() });
+}
+// nota con histéresis: solo cambia si la nueva está claramente más cerca
+function stickyNote(cur, len) {
+  const n = noteFor(len); if (!cur || n === cur) return n;
+  const raw = Math.log2(F_LOW * diag() / Math.max(1, len)) * 12;
+  return Math.abs(raw - Math.log2(n.f) * 12) + STICKY < Math.abs(raw - Math.log2(cur.f) * 12) ? n : cur;
+}
+function finish(a, b, note) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (len < diag() * 0.04) return;                     // demasiado corta: no cuenta
+  const s = { a: { ...a }, b: { ...b }, note: note || noteFor(len), inst: current, amp: 0, at: 0.5, hit: new Map() };
+  strings.push(s); if (strings.length > MAX_STRINGS) strings.shift();
+  sound(s);
+}
+// Alinear: en horizontal, apiladas y juntas, la más grave abajo y la más aguda arriba. La nota no cambia;
+// si la más larga no cabe a lo ancho, se encogen todas en proporción.
+function alignStrings() {
+  const sorted = [...strings].sort((p, q) => p.note.f - q.note.f), n = sorted.length; if (!n) return;
+  const lens = sorted.map(s => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y));
+  const x0 = panel.getBoundingClientRect().right + 60, x1 = W - 60, cxm = (x0 + x1) / 2;
+  const k = Math.min(1, (x1 - x0) / Math.max(...lens));
+  const gap = H * 0.72 / Math.max(n, 2) / 2;          // ALIGN_GAP: la mitad del reparto a toda altura
+  sorted.forEach((s, i) => {
+    const y = H / 2 + (i - (n - 1) / 2) * -gap, w = lens[i] * k / 2;  // i=0 (grave) abajo
+    s.ta = { x: cxm - w, y }; s.tb = { x: cxm + w, y };
+  });
+}
+const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+// cruce de dos segmentos: devuelve el punto (0..1) de la cuerda donde se cruza, o -1
+function cross(p1, p2, q1, q2) {
+  const r = { x: p2.x - p1.x, y: p2.y - p1.y }, s = { x: q2.x - q1.x, y: q2.y - q1.y };
+  const den = r.x * s.y - r.y * s.x; if (Math.abs(den) < 1e-6) return -1;
+  const t = ((q1.x - p1.x) * s.y - (q1.y - p1.y) * s.x) / den, u = ((q1.x - p1.x) * r.y - (q1.y - p1.y) * r.x) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? u : -1;
+}
+function strum(id, from, to, now) {           // un dedo que se mueve de from a to
+  if (Math.hypot(to.x - from.x, to.y - from.y) < 1.5) return;
+  for (const s of strings) {
+    const u = cross(from, to, s.a, s.b);
+    if (u >= 0 && now - (s.hit.get(id) || 0) > 120) { s.hit.set(id, now); sound(s, u); }
+  }
+}
+
+// ---------- Ratón (también sirve en modo cámara) ----------
+let mouse = null;
+const pos = e => ({ x: e.clientX, y: e.clientY });
+cv.addEventListener('pointerdown', e => { initAudio(); drawing = { a: pos(e), b: pos(e), mouse: true }; });
+cv.addEventListener('pointermove', e => {
+  const p = pos(e), now = performance.now();
+  if (drawing?.mouse) drawing.b = p; else if (mouse && ac) strum('mouse', mouse, p, now);
+  mouse = p;
+});
+addEventListener('pointerup', () => { if (drawing?.mouse) { finish(drawing.a, drawing.b); drawing = null; } });
+
+// ---------- Cámara + MediaPipe ----------
+let landmarker = null;
+const status = document.getElementById('status');
+async function startCamera() {
+  status.textContent = 'Pidiendo la cámara…';
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: 'user' }, audio: false });
+  video.srcObject = stream; await video.play();
+  status.textContent = 'Cargando el rastreador de manos…';
+  const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const { FilesetResolver, HandLandmarker } = await import(`${V}/vision_bundle.mjs`);
+  const fileset = await FilesetResolver.forVisionTasks(`${V}/wasm`);
+  const opts = delegate => ({ baseOptions: { delegate, modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' }, runningMode: 'VIDEO', numHands: 2 });
+  try { landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+  catch { landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+}
+function coverRect() {
+  const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh);
+  return { x: (W - vw * s) / 2, y: (H - vh * s) / 2, w: vw * s, h: vh * s };
+}
+
+// Calibración de la pinza: distancia pulgar-índice relativa al tamaño de la mano.
+const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.07, FIST = 1.3, FIST_HOLD = 300;
+const JOIN_HOLD = 3000;   // ms con las pinzas juntas antes de que nazca la cuerda
+const REWIND = 250;       // al soltar se usa la cuerda de hace 250 ms (abrir los dedos la mueve)
+const STICKY = 0.4;       // semitonos de margen antes de cambiar de nota mientras se estira
+let join = null;          // { since, at } mientras las pinzas están juntas
+let fistSince = 0, fistDone = false; // dos puños 300 ms = alinear, una vez por gesto // JOIN: pinzas juntas = 7 % de la diagonal
+let hands = [];   // estado por mano entre fotogramas
+let lastVideoTime = -1;
+function track(now) {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, now), r = coverRect();
+  const P = p => ({ x: W - (r.x + p.x * r.w), y: r.y + p.y * r.h });   // espejo
+  const next = [];
+  for (const lm of res.landmarks) {
+    const tip = P(lm[8]), thumb = P(lm[4]), wrist = P(lm[0]), knuckle = P(lm[9]);
+    const size = Math.max(1, Math.hypot(wrist.x - knuckle.x, wrist.y - knuckle.y));
+    const ratio = Math.hypot(tip.x - thumb.x, tip.y - thumb.y) / size;
+    // puño: las cuatro yemas cerca de la muñeca (mano abierta ≈ 1,9 · palma; puño ≈ 1)
+    const fist = [8, 12, 16, 20].every(i => { const q = P(lm[i]); return Math.hypot(q.x - wrist.x, q.y - wrist.y) < FIST * size; });
+    // emparejar con la mano más cercana del fotograma anterior
+    let h = null, bd = W * 0.3;
+    for (const o of hands) { const d = Math.hypot(o.tip.x - tip.x, o.tip.y - tip.y); if (d < bd && !next.includes(o)) { bd = d; h = o; } }
+    if (!h) h = { id: Math.random(), pinch: false, tip };
+    h.prev = h.tip; h.tip = tip; h.pp = lerp(tip, thumb, 0.5);
+    h.fist = fist;
+    h.pinch = !fist && (h.pinch ? ratio < PINCH_OFF : ratio < PINCH_ON);
+    next.push(h);
+  }
+  hands = next;
+
+  // estirar: dos pinzas juntas arrancan la cuerda; soltar cualquiera la deja flotando
+  const pinched = hands.filter(h => h.pinch);
+  if (drawing?.hands) {
+    const [h1, h2] = drawing.hands;
+    if (hands.includes(h1) && hands.includes(h2) && h1.pinch && h2.pinch) {
+      drawing.a = lerp(drawing.a, h1.pp, 0.5); drawing.b = lerp(drawing.b, h2.pp, 0.5);   // suaviza el temblor
+      drawing.note = stickyNote(drawing.note, Math.hypot(drawing.b.x - drawing.a.x, drawing.b.y - drawing.a.y));
+      drawing.hist.push({ t: now, a: drawing.a, b: drawing.b, note: drawing.note });
+      while (drawing.hist.length > 2 && drawing.hist[1].t < now - REWIND) drawing.hist.shift();
+    } else {
+      const e = drawing.hist[0] || drawing; finish(e.a, e.b, e.note); drawing = null;
+    }
+  } else if (!drawing && pinched.length === 2) {
+    const [h1, h2] = pinched;
+    if (Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) {
+      if (!join) join = { since: now };
+      join.at = lerp(h1.pp, h2.pp, 0.5);
+      if (now - join.since >= JOIN_HOLD) { drawing = { a: h1.pp, b: h2.pp, hands: [h1, h2], hist: [] }; join = null; }
+    } else join = null;
+  } else join = null;
+
+  // dos puños: alinear
+  if (hands.length === 2 && hands.every(h => h.fist)) {
+    if (!fistSince) fistSince = now;
+    if (!fistDone && now - fistSince > FIST_HOLD) { alignStrings(); fistDone = true; }
+  } else { fistSince = 0; fistDone = false; }
+
+  // tocar y elegir sonido con el índice (solo manos que no están pinzando)
+  for (const h of hands) {
+    if (h.pinch || h.fist) { h.hover = -1; continue; }
+    strum(h.id, h.prev, h.tip, now);
+    dwell(h, now);
+  }
+  document.getElementById('hint').textContent = drawing ? 'Estira y suelta' : join ? 'Aguanta juntas…' : pinched.length === 2 ? 'Junta las pinzas' : hands.length === 2 && hands.every(h => h.fist) ? 'Alineando' : 'Junta las dos pinzas · estira · suelta · dos puños alinean';
+}
+function dwell(h, now) { // dedo quieto sobre una tarjeta = pulsarla
+  const k = dwellTargets.findIndex(b => { const r = b.getBoundingClientRect(); return h.tip.x > r.left && h.tip.x < r.right && h.tip.y > r.top && h.tip.y < r.bottom; });
+  if (k !== h.hover) { if (h.hover >= 0) dwellTargets[h.hover]?.style.setProperty('--p', 0); h.hover = k; h.hoverStart = now; }
+  if (k < 0 || k === current) return;
+  const p = Math.min(1, (now - h.hoverStart) / 650); dwellTargets[k].style.setProperty('--p', p);
+  if (p >= 1) { dwellTargets[k].click(); dwellTargets[k].style.setProperty('--p', 0); h.hoverStart = now + 1e9; }
+}
+
+// ---------- Dibujo ----------
+function drawString(a, b, color, amp, at, now, width) {
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  cx.strokeStyle = color; cx.lineWidth = width; cx.shadowColor = color; cx.shadowBlur = amp > 1 ? 22 : 10;
+  cx.beginPath();
+  for (let s = 0; s <= 1.0001; s += 1 / 48) {
+    // onda estacionaria con el máximo donde se pulsó
+    const shape = s < at ? s / at : (1 - s) / (1 - at);
+    const w = Math.sin(shape * Math.PI / 2) * amp * Math.sin(now * 0.09);
+    const x = a.x + dx * s + nx * w, y = a.y + dy * s + ny * w;
+    s === 0 ? cx.moveTo(x, y) : cx.lineTo(x, y);
+  }
+  cx.stroke(); cx.shadowBlur = 0;
+  for (const p of [a, b]) { cx.beginPath(); cx.arc(p.x, p.y, 4, 0, Math.PI * 2); cx.fillStyle = color; cx.fill(); }
+}
+function label(a, b, text, color, size) {
+  const m = lerp(a, b, 0.5);
+  cx.font = `600 ${size}px "JetBrains Mono", monospace`; cx.textAlign = 'center';
+  cx.fillStyle = color; cx.fillText(text, m.x, m.y - 14);
+}
+
+function draw(now) {
+  cx.fillStyle = '#0F0F14'; cx.fillRect(0, 0, W, H);
+  if (landmarker && video.readyState >= 2) { // espejo en gris, muy bajo, para que mande el violeta
+    const r = coverRect(); cx.save(); cx.globalAlpha = 0.32; cx.filter = 'grayscale(1) contrast(1.25)';
+    cx.translate(W, 0); cx.scale(-1, 1); cx.drawImage(video, r.x, r.y, r.w, r.h); cx.restore();
+    cx.fillStyle = 'rgba(155,123,255,.05)'; cx.fillRect(0, 0, W, H);
+  }
+
+  for (const s of strings) {
+    s.amp *= s.decay || 0.94;     // las largas también tardan más en calmarse
+    if (s.ta) { s.a = lerp(s.a, s.ta, 0.12); s.b = lerp(s.b, s.tb, 0.12); } // deslizándose a su sitio
+    const c = INSTRUMENTS[s.inst].color;
+    drawString(s.a, s.b, c, s.amp, s.at, now, 2.2);
+    label(s.a, s.b, s.note.name, c + 'AA', 11);
+  }
+
+  if (drawing) { // cuerda en tensión: discontinua y con la nota en grande
+    const c = INSTRUMENTS[current].color, n = drawing.note || noteFor(Math.hypot(drawing.b.x - drawing.a.x, drawing.b.y - drawing.a.y));
+    cx.setLineDash([10, 8]); drawString(drawing.a, drawing.b, c, 0, 0.5, now, 2); cx.setLineDash([]);
+    const m = lerp(drawing.a, drawing.b, 0.5);
+    cx.font = 'italic 64px "Instrument Serif", serif'; cx.textAlign = 'center'; cx.fillStyle = '#F5F1E8';
+    cx.fillText(n.name, m.x, m.y - 30);
+    cx.font = '600 11px "JetBrains Mono", monospace'; cx.fillStyle = c; cx.fillText(Math.round(n.f) + ' HZ', m.x, m.y + 30);
+  }
+
+  // manos: anillo en la pinza (lleno = pinzando), punto menta en el índice
+  const pinched = hands.filter(h => h.pinch);
+  if (!drawing && pinched.length === 2) { // guía para juntar las pinzas
+    cx.strokeStyle = 'rgba(155,123,255,.45)'; cx.setLineDash([3, 6]); cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(pinched[0].pp.x, pinched[0].pp.y); cx.lineTo(pinched[1].pp.x, pinched[1].pp.y); cx.stroke(); cx.setLineDash([]);
+  }
+  if (join && !drawing) { // anillo que se llena en 3 s
+    const k = Math.min(1, (now - join.since) / JOIN_HOLD);
+    cx.lineWidth = 3; cx.strokeStyle = '#2A2A33'; cx.beginPath(); cx.arc(join.at.x, join.at.y, 34, 0, Math.PI * 2); cx.stroke();
+    cx.strokeStyle = INSTRUMENTS[current].color; cx.shadowColor = cx.strokeStyle; cx.shadowBlur = 14;
+    cx.beginPath(); cx.arc(join.at.x, join.at.y, 34, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); cx.stroke(); cx.shadowBlur = 0;
+  }
+  for (const h of hands) {
+    cx.beginPath(); cx.arc(h.pp.x, h.pp.y, h.pinch ? 10 : 14, 0, Math.PI * 2);
+    cx.lineWidth = 1.5; cx.strokeStyle = '#9B7BFF'; cx.stroke();
+    if (h.pinch) { cx.fillStyle = 'rgba(155,123,255,.55)'; cx.fill(); }
+    else { cx.beginPath(); cx.arc(h.tip.x, h.tip.y, 4, 0, Math.PI * 2); cx.fillStyle = '#73DECC'; cx.fill(); }
+  }
+
+  // notas que suben
+  cx.textAlign = 'left'; cx.font = 'italic 26px "Instrument Serif", serif';
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i], k = (now - f.t0) / 1100;
+    if (k >= 1) { floaters.splice(i, 1); continue; }
+    cx.globalAlpha = 1 - k; cx.fillStyle = f.color; cx.fillText(f.text, f.x, f.y - k * 46); cx.globalAlpha = 1;
+  }
+}
+
+function loop() { const now = performance.now(); track(now); draw(now); requestAnimationFrame(loop); }
+
+function begin() {
+  document.getElementById('intro').classList.add('hidden');
+  for (const el of document.querySelectorAll('.hdr, .ftr, #panel')) el.classList.remove('hidden');
+}
+document.getElementById('startCam').onclick = async () => {
+  initAudio();
+  try { await startCamera(); begin(); }
+  catch (err) { status.textContent = 'No se pudo abrir la cámara (' + err.name + '). Prueba con el ratón.'; }
+};
+document.getElementById('startMouse').onclick = () => {
+  initAudio(); begin();
+  document.getElementById('hint').textContent = 'Arrastra para tender una cuerda · pasa el ratón por encima para tocarla';
+};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
