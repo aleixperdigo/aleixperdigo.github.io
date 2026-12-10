@@ -293,12 +293,12 @@ function coverRect() {
 }
 
 // Calibración de la pinza: distancia pulgar-índice relativa al tamaño de la mano.
-const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.07, FIST = 1.3, FIST_HOLD = 300;
+const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.10, FIST = 1.3, FIST_HOLD = 300;
 const JOIN_HOLD = 3000;   // ms con las pinzas juntas antes de que nazca la cuerda
 const REWIND = 250;       // al soltar se usa la cuerda de hace 250 ms (abrir los dedos la mueve)
 const STICKY = 0.4;       // semitonos de margen antes de cambiar de nota mientras se estira
 let join = null;          // { since, at } mientras las pinzas están juntas
-let fistSince = 0, fistDone = false; // dos puños 300 ms = alinear, una vez por gesto // JOIN: pinzas juntas = 7 % de la diagonal
+let fistSince = 0, fistDone = false; // dos puños 300 ms = alinear, una vez por gesto // JOIN: pinzas juntas = 10 % de la diagonal
 let hands = [];   // estado por mano entre fotogramas
 let lastVideoTime = -1;
 function track(now) {
@@ -313,11 +313,13 @@ function track(now) {
     const ratio = Math.hypot(tip.x - thumb.x, tip.y - thumb.y) / size;
     // puño: las cuatro yemas cerca de la muñeca (mano abierta ≈ 1,9 · palma; puño ≈ 1)
     const fist = [8, 12, 16, 20].every(i => { const q = P(lm[i]); return Math.hypot(q.x - wrist.x, q.y - wrist.y) < FIST * size; });
-    // emparejar con la mano más cercana del fotograma anterior
+    // con las manos solapadas el rastreador a veces ve la MISMA mano dos veces: muñecas casi iguales = duplicado
+    if (next.some(o => Math.hypot(o.wrist.x - wrist.x, o.wrist.y - wrist.y) < size * 0.6)) continue;
+    // emparejar por muñeca (las yemas se juntan al pinzar, las muñecas no)
     let h = null, bd = W * 0.3;
-    for (const o of hands) { const d = Math.hypot(o.tip.x - tip.x, o.tip.y - tip.y); if (d < bd && !next.includes(o)) { bd = d; h = o; } }
+    for (const o of hands) { const d = Math.hypot(o.wrist.x - wrist.x, o.wrist.y - wrist.y); if (d < bd && !next.includes(o)) { bd = d; h = o; } }
     if (!h) h = { id: Math.random(), pinch: false, tip };
-    h.prev = h.tip; h.tip = tip; h.pp = lerp(tip, thumb, 0.5);
+    h.prev = h.tip; h.tip = tip; h.wrist = wrist; h.size = size; h.pp = lerp(tip, thumb, 0.5);
     h.fist = fist;
     h.pinch = !fist && (h.pinch ? ratio < PINCH_OFF : ratio < PINCH_ON);
     next.push(h);
@@ -338,12 +340,13 @@ function track(now) {
     }
   } else if (!drawing && pinched.length === 2) {
     const [h1, h2] = pinched;
-    if (Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) {
+    const twoHands = Math.hypot(h1.wrist.x - h2.wrist.x, h1.wrist.y - h2.wrist.y) > Math.max(h1.size, h2.size);
+    if (twoHands && Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) {
       if (!join) join = { since: now };
-      join.at = lerp(h1.pp, h2.pp, 0.5);
+      join.at = lerp(h1.pp, h2.pp, 0.5); join.seen = now;
       if (now - join.since >= JOIN_HOLD) { drawing = { a: h1.pp, b: h2.pp, hands: [h1, h2], hist: [] }; join = null; }
-    } else join = null;
-  } else join = null;
+    } else if (join && now - join.seen > 300) join = null;
+  } else if (join && now - join.seen > 300) join = null;
 
   // dos puños: alinear
   if (hands.length === 2 && hands.every(h => h.fist)) {
