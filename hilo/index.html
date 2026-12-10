@@ -293,9 +293,9 @@ function coverRect() {
 }
 
 // Calibración de la pinza: distancia pulgar-índice relativa al tamaño de la mano.
-const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.10, FIST = 1.3, FIST_HOLD = 300;
-const REWIND = 50;        // al soltar se usa la cuerda de hace 50 ms (abrir los dedos la mueve)
+const PINCH_ON = 0.32, PINCH_OFF = 0.62, JOIN = 0.10, FIST = 1.3, FIST_HOLD = 300;
 const STICKY = 0.4;       // semitonos de margen antes de cambiar de nota mientras se estira
+const GRACE = 150;        // la pinza tiene que faltar 150 ms seguidos para soltar (un fotograma perdido no rompe la cuerda)
 let fistSince = 0, fistDone = false; // dos puños 300 ms = alinear, una vez por gesto // JOIN: pinzas juntas = 10 % de la diagonal
 let hands = [];   // estado por mano entre fotogramas
 let lastVideoTime = -1;
@@ -319,7 +319,8 @@ function track(now) {
     if (!h) h = { id: Math.random(), pinch: false, tip };
     h.prev = h.tip; h.tip = tip; h.wrist = wrist; h.size = size; h.pp = lerp(tip, thumb, 0.5);
     h.fist = fist;
-    h.pinch = !fist && (h.pinch ? ratio < PINCH_OFF : ratio < PINCH_ON);
+    // el puño solo impide EMPEZAR una pinza: pinzando con los demás dedos recogidos parece un puño
+    h.pinch = h.pinch ? ratio < PINCH_OFF : !fist && ratio < PINCH_ON;
     next.push(h);
   }
   hands = next;
@@ -327,23 +328,27 @@ function track(now) {
   // estirar: dos pinzas juntas arrancan la cuerda; soltar cualquiera la deja flotando
   const pinched = hands.filter(h => h.pinch);
   if (drawing?.hands) {
-    const [h1, h2] = drawing.hands;
-    if (hands.includes(h1) && hands.includes(h2) && h1.pinch && h2.pinch) {
+    let [h1, h2] = pinched;
+    if (pinched.length === 2) {   // re-emparejar cada pinza con su extremo (la mano puede perderse y volver como otra)
+      const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+      if (d(h1.pp, drawing.a) + d(h2.pp, drawing.b) > d(h2.pp, drawing.a) + d(h1.pp, drawing.b)) [h1, h2] = [h2, h1];
+      drawing.lost = 0;
       drawing.a = h1.pp; drawing.b = h2.pp;   // sin suavizado: el retraso cambiaba la nota al soltar
       drawing.note = stickyNote(drawing.note, Math.hypot(drawing.b.x - drawing.a.x, drawing.b.y - drawing.a.y));
-      drawing.hist.push({ t: now, a: drawing.a, b: drawing.b, note: drawing.note });
-      while (drawing.hist.length > 2 && drawing.hist[1].t < now - REWIND) drawing.hist.shift();
     } else {
-      const e = drawing.hist.findLast(e => e.t <= now - REWIND) || drawing.hist[0] || drawing; finish(e.a, e.b, e.note); drawing = null;
+      drawing.lost ||= now;
+      if (now - drawing.lost > GRACE) {
+        finish(drawing.a, drawing.b, drawing.note); drawing = null;   // se guarda justo lo que se veía
+      }
     }
   } else if (!drawing && pinched.length === 2) {
     const [h1, h2] = pinched;
     const twoHands = Math.hypot(h1.wrist.x - h2.wrist.x, h1.wrist.y - h2.wrist.y) > Math.max(h1.size, h2.size);
-    if (twoHands && Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) drawing = { a: h1.pp, b: h2.pp, hands: [h1, h2], hist: [] };
+    if (twoHands && Math.hypot(h1.pp.x - h2.pp.x, h1.pp.y - h2.pp.y) < diag() * JOIN) drawing = { a: h1.pp, b: h2.pp, hands: [h1, h2] };
   }
 
   // dos puños: alinear
-  if (hands.length === 2 && hands.every(h => h.fist)) {
+  if (!drawing && hands.length === 2 && hands.every(h => h.fist)) {
     if (!fistSince) fistSince = now;
     if (!fistDone && now - fistSince > FIST_HOLD) { alignStrings(); fistDone = true; }
   } else { fistSince = 0; fistDone = false; }
