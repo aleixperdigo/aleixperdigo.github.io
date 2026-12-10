@@ -294,7 +294,7 @@ function coverRect() {
 
 // Calibración de la pinza: distancia pulgar-índice relativa al tamaño de la mano.
 const PINCH_ON = 0.32, PINCH_OFF = 0.48, JOIN = 0.10, FIST = 1.3, FIST_HOLD = 300;
-const JOIN_HOLD = 3000;   // ms con las pinzas juntas antes de que nazca la cuerda
+const JOIN_HOLD = 750;    // ms con las pinzas juntas antes de que nazca la cuerda
 const REWIND = 250;       // al soltar se usa la cuerda de hace 250 ms (abrir los dedos la mueve)
 const STICKY = 0.4;       // semitonos de margen antes de cambiar de nota mientras se estira
 let join = null;          // { since, at } mientras las pinzas están juntas
@@ -422,7 +422,7 @@ function draw(now) {
     cx.strokeStyle = 'rgba(155,123,255,.45)'; cx.setLineDash([3, 6]); cx.lineWidth = 1;
     cx.beginPath(); cx.moveTo(pinched[0].pp.x, pinched[0].pp.y); cx.lineTo(pinched[1].pp.x, pinched[1].pp.y); cx.stroke(); cx.setLineDash([]);
   }
-  if (join && !drawing) { // anillo que se llena en 3 s
+  if (join && !drawing) { // anillo que se llena en JOIN_HOLD
     const k = Math.min(1, (now - join.since) / JOIN_HOLD);
     cx.lineWidth = 3; cx.strokeStyle = '#2A2A33'; cx.beginPath(); cx.arc(join.at.x, join.at.y, 34, 0, Math.PI * 2); cx.stroke();
     cx.strokeStyle = INSTRUMENTS[current].color; cx.shadowColor = cx.strokeStyle; cx.shadowBlur = 14;
