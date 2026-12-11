@@ -377,12 +377,14 @@ function track(now) {
     const victory = up(8, 6) && up(12, 10) && down(16, 14) && down(20, 18)
       && Math.hypot(tip.x - P(lm[12]).x, tip.y - P(lm[12]).y) > 0.3 * size;
     const peineta = up(12, 10) && down(8, 6) && down(16, 14) && down(20, 18);   // solo el corazón arriba: misma foto
-    if ((victory || peineta) && !h.pinch && !drawing) {
+    // con la peineta el pulgar suele tocar el índice doblado y parecía una pinza: el gesto manda sobre la pinza
+    const gesture = (victory || peineta) && !drawing;
+    if (gesture) {
       h.vSince ||= now;
       if (!h.vDone && now - h.vSince > V_HOLD) { snapVictory(lm, h.wrist); h.vDone = true; }   // una foto por gesto
     } else { h.vSince = 0; h.vDone = false; }
     // el puño solo impide EMPEZAR una pinza: pinzando con los demás dedos recogidos parece un puño
-    h.pinch = h.pinch ? ratio < PINCH_OFF : !fist && ratio < PINCH_ON;
+    h.pinch = !gesture && (h.pinch ? ratio < PINCH_OFF : !fist && ratio < PINCH_ON);
     next.push(h);
   }
   hands = next;
