@@ -195,7 +195,7 @@ function select(i) {
   document.getElementById('instLabel').textContent = `0${i + 1} / 0${INSTRUMENTS.length} · ${INSTRUMENTS[i].name}`;
   if (ac) INSTRUMENTS[i].play(220, ac.currentTime + 0.01); // muestra del sonido
 }
-function clearStrings() { strings.length = 0; }
+function clearStrings() { strings.length = 0; victories.length = 0; }
 addEventListener('keydown', e => {
   const n = +e.key;
   if (e.key === '0') clearStrings();
@@ -210,6 +210,37 @@ const strings = [];          // { a, b, note, inst, amp, at, hit: Map }
 let drawing = null;          // { a, b, hands? } mientras se estira
 const floaters = [];
 const MAX_STRINGS = 12;
+
+// ---------- Victorias: foto de la mano haciendo la V que rebota por detrás ----------
+const victories = [];        // { img, x, y, vx, vy }
+const V_SIZE = 170, V_SPEED = 170, V_MAX = 5, V_HOLD = 200; // px, px/s, cuántas a la vez, ms de V para disparar
+function snapVictory(lm, at) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const xs = lm.map(p => p.x * vw), ys = lm.map(p => p.y * vh);
+  const cxm = (Math.min(...xs) + Math.max(...xs)) / 2, cym = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const side = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 1.3;
+  const pad = 8, c = document.createElement('canvas'); c.width = c.height = V_SIZE;
+  const g = c.getContext('2d');
+  g.fillStyle = '#F5F1E8'; g.beginPath(); g.roundRect(0, 0, V_SIZE, V_SIZE, 14); g.fill();   // marco de foto
+  g.save(); g.beginPath(); g.roundRect(pad, pad, V_SIZE - 2 * pad, V_SIZE - 2 * pad, 9); g.clip();
+  g.translate(V_SIZE, 0); g.scale(-1, 1);   // espejo, como se ve en pantalla
+  g.drawImage(video, cxm - side / 2, cym - side / 2, side, side, pad, pad, V_SIZE - 2 * pad, V_SIZE - 2 * pad);
+  g.restore();
+  const ang = Math.random() * Math.PI * 2;
+  victories.push({ img: c, x: Math.min(Math.max(at.x - V_SIZE / 2, 0), W - V_SIZE), y: Math.min(Math.max(at.y - V_SIZE / 2, 0), H - V_SIZE),
+    vx: Math.cos(ang) >= 0 ? V_SPEED : -V_SPEED, vy: Math.sin(ang) >= 0 ? V_SPEED : -V_SPEED });
+  if (victories.length > V_MAX) victories.shift();
+}
+let lastDraw = 0;
+function drawVictories(now) {
+  const dt = Math.min(0.05, (now - (lastDraw || now)) / 1000); lastDraw = now;
+  for (const v of victories) {   // salvapantallas: rebota en los bordes, siempre del mismo tamaño
+    v.x += v.vx * dt; v.y += v.vy * dt;
+    if (v.x < 0) { v.x = 0; v.vx = Math.abs(v.vx); } else if (v.x > W - V_SIZE) { v.x = W - V_SIZE; v.vx = -Math.abs(v.vx); }
+    if (v.y < 0) { v.y = 0; v.vy = Math.abs(v.vy); } else if (v.y > H - V_SIZE) { v.y = H - V_SIZE; v.vy = -Math.abs(v.vy); }
+    cx.globalAlpha = 0.9; cx.drawImage(v.img, v.x, v.y); cx.globalAlpha = 1;
+  }
+}
 
 function sound(s, at = 0.5) {
   INSTRUMENTS[s.inst].play(s.note.f, ac.currentTime + 0.005);
@@ -319,6 +350,14 @@ function track(now) {
     if (!h) h = { id: Math.random(), pinch: false, tip };
     h.prev = h.tip; h.tip = tip; h.wrist = wrist; h.size = size; h.pp = lerp(tip, thumb, 0.5);
     h.fist = fist;
+    // V de victoria: índice y corazón estirados y separados, anular y meñique recogidos
+    const far = i => { const q = P(lm[i]); return Math.hypot(q.x - wrist.x, q.y - wrist.y) / size; };
+    const victory = !fist && far(8) > 1.6 && far(12) > 1.6 && far(16) < 1.3 && far(20) < 1.3
+      && Math.hypot(tip.x - P(lm[12]).x, tip.y - P(lm[12]).y) > 0.3 * size;
+    if (victory && !h.pinch && !drawing) {
+      h.vSince ||= now;
+      if (!h.vDone && now - h.vSince > V_HOLD) { snapVictory(lm, h.wrist); h.vDone = true; }   // una foto por gesto
+    } else { h.vSince = 0; h.vDone = false; }
     // el puño solo impide EMPEZAR una pinza: pinzando con los demás dedos recogidos parece un puño
     h.pinch = h.pinch ? ratio < PINCH_OFF : !fist && ratio < PINCH_ON;
     next.push(h);
@@ -359,7 +398,7 @@ function track(now) {
     strum(h.id, h.prev, h.tip, now);
     dwell(h, now);
   }
-  document.getElementById('hint').textContent = drawing ? 'Estira y suelta' : pinched.length === 2 ? 'Junta las pinzas' : hands.length === 2 && hands.every(h => h.fist) ? 'Alineando' : 'Junta las dos pinzas · estira · suelta · dos puños alinean';
+  document.getElementById('hint').textContent = drawing ? 'Estira y suelta' : pinched.length === 2 ? 'Junta las pinzas' : hands.length === 2 && hands.every(h => h.fist) ? 'Alineando' : 'Junta las dos pinzas · estira · suelta · dos puños alinean · V = foto';
 }
 function dwell(h, now) { // dedo quieto sobre una tarjeta = pulsarla
   const k = dwellTargets.findIndex(b => { const r = b.getBoundingClientRect(); return h.tip.x > r.left && h.tip.x < r.right && h.tip.y > r.top && h.tip.y < r.bottom; });
@@ -397,6 +436,7 @@ function draw(now) {
     cx.translate(W, 0); cx.scale(-1, 1); cx.drawImage(video, r.x, r.y, r.w, r.h); cx.restore();
     cx.fillStyle = 'rgba(155,123,255,.05)'; cx.fillRect(0, 0, W, H);
   }
+  drawVictories(now);   // por detrás de las cuerdas; el panel es HTML y queda encima
 
   for (const s of strings) {
     s.amp *= s.decay || 0.94;     // las largas también tardan más en calmarse
