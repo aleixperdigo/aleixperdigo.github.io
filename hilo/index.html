@@ -213,7 +213,7 @@ const MAX_STRINGS = 12;
 
 // ---------- Victorias: foto de la mano haciendo la V que rebota por detrás ----------
 const victories = [];        // { img, x, y, vx, vy }
-const V_SIZE = 170, V_SPEED = 170, V_MAX = 5, V_HOLD = 200; // px, px/s, cuántas a la vez, ms de V para disparar
+const V_SIZE = 170, V_SPEED = 170, V_MAX = 50, V_HOLD = 200; // px, px/s, cuántas a la vez, ms de V para disparar
 function snapVictory(lm, at, src = video) {
   const vw = src.videoWidth || src.width, vh = src.videoHeight || src.height;
   const xs = lm.map(p => p.x * vw), ys = lm.map(p => p.y * vh);
