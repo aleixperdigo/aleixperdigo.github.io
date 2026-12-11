@@ -376,7 +376,8 @@ function track(now) {
     const up = (t, j) => far(t) > far(j) * 1.1, down = (t, j) => far(t) < far(j);
     const victory = up(8, 6) && up(12, 10) && down(16, 14) && down(20, 18)
       && Math.hypot(tip.x - P(lm[12]).x, tip.y - P(lm[12]).y) > 0.3 * size;
-    if (victory && !h.pinch && !drawing) {
+    const peineta = up(12, 10) && down(8, 6) && down(16, 14) && down(20, 18);   // solo el corazón arriba: misma foto
+    if ((victory || peineta) && !h.pinch && !drawing) {
       h.vSince ||= now;
       if (!h.vDone && now - h.vSince > V_HOLD) { snapVictory(lm, h.wrist); h.vDone = true; }   // una foto por gesto
     } else { h.vSince = 0; h.vDone = false; }
