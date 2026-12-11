@@ -152,10 +152,12 @@ let current = 0;
 // ---------- Afinación: como una cuerda real, f ∝ 1/longitud ----------
 // La cuerda más larga posible (la diagonal de la pantalla) es la nota más grave (La1, 55 Hz).
 // Se redondea a La frigio (el SIb, segunda menor, da el color oscuro). 4 octavas: diagonal/16 ya es el tope.
-const F_LOW = 55, SOLFA = ['LA', 'SIb', 'DO', 'RE', 'MI', 'FA', 'SOL'], STEPS = [0, 1, 3, 5, 7, 8, 10];
+// la diagonal de la pantalla = DO2 (130,8 Hz); más grave casi no se oye en altavoces de portátil
+// mismas notas de LA frigio, contadas desde DO: la octava cambia en cada DO
+const F_LOW = 130.81, SOLFA = ['DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SIb'], STEPS = [0, 2, 4, 5, 7, 9, 10];
 const SCALE = [];
-for (let oct = 0; oct < 4; oct++) STEPS.forEach((s, k) => SCALE.push({ f: F_LOW * 2 ** (oct + s / 12), name: SOLFA[k] + (oct + 1) }));
-SCALE.push({ f: F_LOW * 16, name: 'LA5' });
+for (let oct = 0; oct < 4; oct++) STEPS.forEach((s, k) => SCALE.push({ f: F_LOW * 2 ** (oct + s / 12), name: SOLFA[k] + (oct + 2) }));
+SCALE.push({ f: F_LOW * 16, name: 'DO6' });
 function noteFor(len) {
   const f = F_LOW * diag() / Math.max(1, len), lf = Math.log2(f);
   return SCALE.reduce((best, n) => Math.abs(Math.log2(n.f) - lf) < Math.abs(Math.log2(best.f) - lf) ? n : best);
