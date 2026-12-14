@@ -1,7 +1,4 @@
 <!doctype html>
-<html lang="es">
-<head>
-<meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Andrés Pérez</title>
@@ -148,6 +145,11 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .who__text { margin: 0; max-width: 56ch; color: var(--dim); font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; }
 @media (max-width: 760px) { .who { grid-template-columns: minmax(0, 1fr); } }
 
+.contact { padding-block: clamp(48px, 8vw, 110px) 24px; }
+.contact__t { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.contact__tel { display: inline-block; color: inherit; text-decoration: none; font-weight: 600; font-size: clamp(40px, 8vw, 120px); line-height: 1; letter-spacing: -0.03em; }
+.contact__tel:hover { color: var(--c-eventos); }
+.contact__wa { display: inline-block; margin-top: 18px; padding: 12px 22px; border-radius: 999px; background: var(--c-eventos); color: #000; font-weight: 600; text-decoration: none; }
 .foot { padding-block: 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
 </style>
 
@@ -233,11 +235,15 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
       </div>
     </div>
   </section>
+  <section class="contact wrap" id="contacto" aria-labelledby="contact-t">
+    <p class="contact__t" id="contact-t" data-i18n="ct_t">Contrata a Andrés</p>
+    <a class="contact__tel" href="tel:+34677454199">677 45 41 99</a><br>
+    <a class="contact__wa" href="https://wa.me/34677454199" target="_blank" rel="noopener" data-i18n="ct_wa">Escríbele por WhatsApp</a>
+  </section>
 </main>
 
 <footer class="foot wrap">
   <span>Andrés Pérez · Barcelona</span>
-  <span data-i18n="draft">Boceto v2</span>
 </footer>
 
 <script>
@@ -274,7 +280,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
     who_cap: 'In the studio',
     who_st: 'Performer and entertainer. <span>Musician, songwriter and producer, with more than ten years between the studio and the stage.</span>',
     who_tx: 'Live, Andrés reads the room: he shapes the setlist on the fly, connects with the crowd and turns a gig, a dinner or a wedding into a party. Behind it is more than a decade in the studio recording, producing and mixing, and you can hear that ear in every song he plays.',
-    draft: 'Draft v2',
+    ct_t: 'Book Andrés',
+    ct_wa: 'Message him on WhatsApp',
   };
   const nodes = [...document.querySelectorAll('[data-i18n]')];
   const ES = Object.fromEntries(nodes.map(n => [n.dataset.i18n, n.innerHTML]));
@@ -320,5 +327,3 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
   }, show);
 })();
 </script>
-
-</html>
