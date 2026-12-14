@@ -4,7 +4,8 @@
 <meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Andrés Pérez</title>
+<title>Andrés Pérez · Live Music Barcelona</title>
+<meta name="description" content="Andrés Pérez, músico en directo en Barcelona: rumba, piano y voz, Tarantinos y música para bodas y eventos (jazz, pop, rock, funk).">
 <script>document.documentElement.classList.add('is-loading');</script>
 <link rel="preload" as="image" href="hero.webp" fetchpriority="high">
 <link rel="preload" as="image" href="cutout.webp" fetchpriority="high">
@@ -132,6 +133,13 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
 .svc__img.svc__img--pair img { aspect-ratio: 3 / 4; }
 .svc__img.svc__img--tall img { aspect-ratio: 4 / 5; object-position: 60% 45%; }
 .svc__img img { display: block; width: 100%; height: auto; max-width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; }
+.svc__video { grid-column: 1 / -1; position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.svc__video[data-yt=""] { display: none; }
+.svc__video button { all: unset; cursor: pointer; position: absolute; inset: 0; display: grid; place-items: center; background: center / cover no-repeat var(--thumb); }
+.svc__video button::after { content: ""; width: 76px; height: 76px; border-radius: 50%; background: rgba(0,0,0,.6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7v10l8-5z' fill='white'/%3E%3C/svg%3E") center / 44px no-repeat; }
+.svc__video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.svc__yt { grid-column: 1 / -1; font-weight: 600; font-size: 15px; color: inherit; }
+.svc__yt:not([href]) { display: none; }
 @media (max-width: 720px) { .svc__more, .svc__more--media { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .svc summary, .svc__plus { transition: none; } }
 
@@ -187,6 +195,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
         <figure class="svc__img svc__img--pair"><img src="rumba-1.webp" alt="Andrés cantando rumba con la guitarra en un bar de Barcelona" width="946" height="1504" decoding="async"><img src="rumba-2.webp" alt="Andrés sonriendo con un compañero de rumba" width="946" height="932" decoding="async"></figure>
         <p data-i18n="r_p">Canciones que todo el mundo conoce, pasadas por el ventilador de la guitarra rumbera. Del pop al soul, con palmas y ganas de bailar desde el primer tema.</p>
         <ul data-i18n="r_ul"><li>Rumba en directo en el Bar Alegría, un bar modernista de 1899 en Gran Via con Comte Borrell</li><li>Para fiestas, terrazas y celebraciones</li></ul>
+        <div class="svc__video" data-yt="" data-title="r"></div><a class="svc__yt" data-i18n="yt">Ver en YouTube ↗</a>
       </div>
     </details>
 
@@ -199,6 +208,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
         <figure class="svc__img svc__img--tall"><img src="piano.webp" alt="Andrés cantando y tocando el piano en un restaurante" width="800" height="1422" decoding="async"></figure>
         <p data-i18n="p_p">Andrés solo, al piano y a la voz. Estándares de siempre y éxitos del pop para acompañar una cena o un cóctel.</p>
         <ul data-i18n="p_ul"><li>Toca regularmente en Bella's, en la Diagonal</li><li>Para restaurantes, hoteles y cenas privadas</li></ul>
+        <div class="svc__video" data-yt="" data-title="p"></div><a class="svc__yt" data-i18n="yt">Ver en YouTube ↗</a>
       </div>
     </details>
 
@@ -211,6 +221,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
         <figure class="svc__img"><img src="tarantinos.webp" alt="Los cuatro músicos de Tarantinos, de traje, en una azotea de Barcelona al atardecer" width="923" height="918" decoding="async"></figure>
         <p data-i18n="t_p">Tarantino elige la música de sus películas como quien graba una cinta para un amigo: surf, soul, rock and roll y spaghetti western. Tarantinos convierte esa selección en un concierto con banda completa.</p>
         <ul data-i18n="t_ul"><li>Los temas de Pulp Fiction, Kill Bill o Reservoir Dogs</li><li>Para salas, festivales y fiestas temáticas</li></ul>
+        <div class="svc__video" data-yt="" data-title="t"></div><a class="svc__yt" data-i18n="yt">Ver en YouTube ↗</a>
       </div>
     </details>
 
@@ -222,6 +233,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
       <div class="svc__more wrap">
         <p data-i18n="e_p">Bodas, fiestas privadas y eventos de empresa. Jazz para la ceremonia o el cóctel, pop, rock o funk para cuando toca bailar. El repertorio se adapta a cada evento.</p>
         <ul data-i18n="e_ul"><li>Jazz para ceremonias y cócteles</li><li>Pop, rock y funk para la fiesta</li><li>Repertorio a medida</li></ul>
+        <div class="svc__video" data-yt="" data-title="e"></div><a class="svc__yt" data-i18n="yt">Ver en YouTube ↗</a>
       </div>
     </details>
   </section>
@@ -238,17 +250,24 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
       </div>
     </div>
   </section>
-  <section class="contact wrap" id="contacto" aria-labelledby="contact-t">
-    <p class="contact__t" id="contact-t" data-i18n="ct_t">Contrata a Andrés</p>
-    <a class="contact__tel" href="tel:+34677454199">677 45 41 99</a><br>
-    <a class="contact__wa" href="https://wa.me/34677454199" target="_blank" rel="noopener" data-i18n="ct_wa">Escríbele por WhatsApp</a>
-  </section>
 </main>
 
 <footer class="foot wrap">
   <span>Andrés Pérez · Barcelona</span>
 </footer>
 
+
+<script>
+document.querySelectorAll('.svc__video').forEach(v => {
+  const id = v.dataset.yt; if (!id) return;
+  const link = v.nextElementSibling; link.href = 'https://youtu.be/' + id; link.target = '_blank'; link.rel = 'noopener';
+  const b = document.createElement('button');
+  b.setAttribute('aria-label', 'Play');
+  b.style.setProperty('--thumb', `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`);
+  b.onclick = () => { v.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Andrés Pérez"></iframe>`; };
+  v.append(b);
+});
+</script>
 <script>
 (() => {
   const hero = document.querySelector('.hero');
@@ -283,8 +302,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(
     who_cap: 'In the studio',
     who_st: 'Performer and entertainer. <span>Musician, songwriter and producer, with more than ten years between the studio and the stage.</span>',
     who_tx: 'Live, Andrés reads the room: he shapes the setlist on the fly, connects with the crowd and turns a gig, a dinner or a wedding into a party. Behind it is more than a decade in the studio recording, producing and mixing, and you can hear that ear in every song he plays.',
-    ct_t: 'Book Andrés',
-    ct_wa: 'Message him on WhatsApp',
+    yt: 'Watch on YouTube ↗',
   };
   const nodes = [...document.querySelectorAll('[data-i18n]')];
   const ES = Object.fromEntries(nodes.map(n => [n.dataset.i18n, n.innerHTML]));
